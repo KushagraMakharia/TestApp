@@ -1,13 +1,9 @@
-import atexit
 import json
 import logging
 import queue
-import sys
 import threading
 import time
 import urllib.request
-
-from settings import APP_NAME, INGESTION_KEY, LOG_FILE, LOG_STREAM_URL
 
 
 class HttpLogStreamHandler(logging.Handler):
@@ -15,9 +11,9 @@ class HttpLogStreamHandler(logging.Handler):
 
     def __init__(
         self,
-        endpoint_url: str = LOG_STREAM_URL,
-        ingestion_key: str = INGESTION_KEY,
-        app_name: str = APP_NAME,
+        endpoint_url: str = "",
+        ingestion_key: str = "",
+        app_name: str = "testapp",
         batch_size: int = 50,
         flush_interval: float = 0.25,
         max_queue_size: int = 5000,
@@ -71,7 +67,7 @@ class HttpLogStreamHandler(logging.Handler):
             "Content-Type": "application/json",
         }
         if self.ingestion_key:
-            headers["X-AutoCure-Ingestion-Key"] = self.ingestion_key
+            headers["X-PatchOtter-Ingestion-Key"] = self.ingestion_key
 
         req = urllib.request.Request(
             self.endpoint_url,
@@ -118,66 +114,3 @@ class HttpLogStreamHandler(logging.Handler):
         self.flush()
         super().close()
 
-
-class ApplicationLogger:
-    """Configures and exposes the application's shared logger."""
-
-    def __init__(self, name: str = "test_application"):
-        self._logger = logging.getLogger(name)
-        self._logger.setLevel(logging.DEBUG)
-        self._http_handler: HttpLogStreamHandler | None = None
-        self._configure()
-
-    def _configure(self):
-        if self._logger.handlers:
-            return
-
-        formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-
-        file_handler = logging.FileHandler(str(LOG_FILE))
-        file_handler.setLevel(logging.DEBUG)
-        file_handler.setFormatter(formatter)
-        self._logger.addHandler(file_handler)
-
-        stream_handler = logging.StreamHandler(sys.stdout)
-        stream_handler.setFormatter(formatter)
-        self._logger.addHandler(stream_handler)
-
-        if LOG_STREAM_URL:
-            self._http_handler = HttpLogStreamHandler(
-                endpoint_url=LOG_STREAM_URL,
-                ingestion_key=INGESTION_KEY,
-                app_name=APP_NAME,
-            )
-            self._http_handler.setLevel(logging.DEBUG)
-            self._http_handler.setFormatter(formatter)
-            self._logger.addHandler(self._http_handler)
-
-            # Also stream framework logs to AutoCure
-            for extra_logger_name in ("uvicorn", "uvicorn.access", "uvicorn.error", "fastapi"):
-                extra_logger = logging.getLogger(extra_logger_name)
-                extra_logger.addHandler(self._http_handler)
-
-            atexit.register(self.flush)
-
-    def flush(self):
-        if self._http_handler:
-            self._http_handler.flush()
-
-    def debug(self, message, *args, **kwargs):
-        self._logger.debug(message, *args, **kwargs)
-
-    def info(self, message, *args, **kwargs):
-        self._logger.info(message, *args, **kwargs)
-
-    def warning(self, message, *args, **kwargs):
-        self._logger.warning(message, *args, **kwargs)
-
-    def error(self, message, *args, **kwargs):
-        self._logger.error(message, *args, **kwargs)
-
-    def exception(self, message, *args, **kwargs):
-        self._logger.exception(message, *args, **kwargs)
-
-
-logger = ApplicationLogger()

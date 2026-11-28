@@ -1,0 +1,6 @@
+{
+  "error_webhook_url": "https://app.patchotter.com/api/v1/projects/beb29d6f7cf846e7af36e90d679de578/webhook",
+  "log_stream_url": "https://app.patchotter.com/api/v1/projects/beb29d6f7cf846e7af36e90d679de578/logs",
+  "ingestion_key": "-Fs0wzStJHCL3z7L4o-gznR3_QCiFQEDnm4Kko3f0Ag",
+  "app_name": "testapp"
+}

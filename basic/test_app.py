@@ -5,7 +5,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from app import StandaloneRequestHandler, divide, get_item, get_user
+from .app import StandaloneRequestHandler, divide, get_item, get_user
 
 
 def test_divide_success():
@@ -105,7 +105,7 @@ def test_logs_endpoint_accepts_required_project_header_and_schema():
 
 
 def test_http_log_stream_handler():
-    from logger import HttpLogStreamHandler
+    from .logger import HttpLogStreamHandler
 
     received = []
 
@@ -116,7 +116,7 @@ def test_http_log_stream_handler():
             received.append(
                 {
                     "payload": payload,
-                    "key": self.headers.get("X-AutoCure-Ingestion-Key"),
+                    "key": self.headers.get("X-PatchOtter-Ingestion-Key"),
                 }
             )
             self.send_response(200)

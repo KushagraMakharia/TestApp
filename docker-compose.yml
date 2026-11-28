@@ -1,14 +1,39 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: test-application
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+  basic:
+    build: .
+    command: ["python", "run.py", "basic"]
     ports:
       - "8080:8080"
     environment:
       PORT: 8080
       DOCKER_CONTAINER: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
+  ecomm:
+    build: .
+    command: ["python", "run.py", "ecomm"]
+    ports:
+      - "8081:8081"
+    environment:
+      PORT: 8081
+      ECOMM_LEVEL: ${ECOMM_LEVEL:-everyday}
+      ECOMM_FULFILLMENT_URL: ${ECOMM_FULFILLMENT_URL:-}
+      ECOMM_DATABASE: /data/${ECOMM_LEVEL:-everyday}.sqlite3
+      ERROR_WEBHOOK_URL: ${ECOMM_ERROR_WEBHOOK_URL:-}
+      LOG_STREAM_URL: ${ECOMM_LOG_STREAM_URL:-}
+      INGESTION_KEY: ${ECOMM_INGESTION_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ecomm-data:/data
+    restart: unless-stopped
+  fulfillment:
+    build: .
+    command: ["python", "-m", "Ecomm.fulfillment_service"]
+    ports:
+      - "8091:8091"
+    environment:
+      WAREHOUSE_ACCEPTING_ORDERS: ${WAREHOUSE_ACCEPTING_ORDERS:-true}
+volumes:
+  ecomm-data:
