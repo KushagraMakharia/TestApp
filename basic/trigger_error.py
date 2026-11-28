@@ -19,7 +19,7 @@ def trigger_endpoint(endpoint: str, base_url: str = "http://127.0.0.1:8080"):
 if __name__ == "__main__":
     base_url = os.environ.get("TARGET_APP_URL", "http://127.0.0.1:8080")
     if len(sys.argv) < 2:
-        print("Usage: python trigger_error.py [calculate|users|items|all]")
+        print("Usage: python -m basic.trigger_error [calculate|users|items|checkout|all]")
         sys.exit(1)
 
     choice = sys.argv[1]
@@ -29,3 +29,6 @@ if __name__ == "__main__":
         trigger_endpoint("/users?id=999", base_url)
     if choice == "items" or choice == "all":
         trigger_endpoint("/items?index=999", base_url)
+
+    if choice == "checkout" or choice == "all":
+        trigger_endpoint("/checkout", base_url)

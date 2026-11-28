@@ -2,9 +2,9 @@ import json
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from domain import divide, get_item, get_user
-from logger import logger
-from settings import LOG_FILE
+from .domain import divide, get_item, get_user
+from .logger import logger
+from .settings import LOG_FILE
 
 
 class StandaloneRequestHandler(BaseHTTPRequestHandler):

@@ -5,9 +5,11 @@ import httpx
 from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from domain import divide, get_item, get_user
-from logger import logger
-from settings import ERROR_WEBHOOK_URL, LOG_FILE
+from .checkout_data import SAMPLE_CART, load_checkout
+from .checkout_pricing import calculate_checkout
+from .domain import divide, get_item, get_user
+from .logger import logger
+from .settings import ERROR_WEBHOOK_URL, INGESTION_KEY, LOG_FILE
 
 
 async def send_error_to_webhook(error_type: str, error_message: str, error_traceback: str):
@@ -15,6 +17,7 @@ async def send_error_to_webhook(error_type: str, error_message: str, error_trace
         async with httpx.AsyncClient() as client:
             await client.post(
                 ERROR_WEBHOOK_URL,
+                headers={"X-PatchOtter-Ingestion-Key": INGESTION_KEY},
                 json={
                     "error_type": error_type,
                     "error_message": error_message,
@@ -142,3 +145,9 @@ async def webhook_endpoint(request: Request) -> dict:
     logger.error(f"Webhook received error: {error_type} - {error_message}")
     logger.error(f"Traceback:\n{error_traceback}")
     return {"status": "received", "error_type": error_type}
+
+
+@app.get("/checkout")
+async def checkout() -> dict:
+    lines, discount_percent = load_checkout(SAMPLE_CART)
+    return calculate_checkout(lines, discount_percent)

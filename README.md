@@ -1,64 +1,105 @@
-# Standalone Target Test Application
+# PatchOtter application suite
 
-A decoupled sample Python HTTP application used for testing and demonstrating AutoCure's automated remediation and log monitoring capabilities.
+Independently runnable Python applications for evaluating automated remediation.
+Run all commands from this repository root with Python 3.12 or newer.
 
-## Structure
-- `app.py`: Compatibility exports and the uvicorn entry point.
-- `api.py`: FastAPI application, routes, error handling, and webhook integration.
-- `standalone_server.py`: Legacy `http.server` adapter and log ingestion endpoint.
-- `domain.py`: Shared users, items, and calculation helpers.
-- `logger.py`: Shared `ApplicationLogger` class and initialized application logger.
-- `logging_config.py`: Backward-compatible logger import.
-- `config.json`: Runtime URL configuration for error webhook delivery.
-- `settings.py`: Shared filesystem settings.
-- `test_app.py`: Pytest test suite verifying correct behavior.
-- `trigger_error.py`: Utility script to trigger error endpoints.
-- `requirements.txt`: Minimal dependencies for running the app and its tests.
-
-## Running the Application Standalone
-
-### 1. Run the HTTP Server
-```bash
-python app.py
-```
-The server will run on `http://127.0.0.1:8080` (or the port specified by `PORT` environment variable) and log to stdout and `app.log`.
-
-### 2. Run the Unit Tests
-```bash
-pytest test_app.py
+```powershell
+python -m pip install -r requirements.txt
+python run.py basic
 ```
 
-### 3. Simulate Errors
-```bash
-# Trigger ZeroDivisionError (/calculate?a=10&b=0)
-python trigger_error.py calculate
+Basic listens at http://127.0.0.1:8080. Its existing API, configuration, logging,
+legacy HTTP adapter, triggers, and checkout exercise now live in `basic/`.
+The previous webhook URLs and ingestion-key configuration were preserved in
+`basic/config.json`. Stop the app with Ctrl+C.
 
-# Trigger KeyError (/users?id=999)
-python trigger_error.py users
+In another terminal, start the storefront:
 
-# Trigger IndexError (/items?index=999)
-python trigger_error.py items
-
-# Trigger all errors
-python trigger_error.py all
+```powershell
+python run.py ecomm --level everyday
 ```
 
-### 4. Validate the Project
-```bash
-pytest
-python -m py_compile app.py
+Open http://127.0.0.1:8081. Found & Field is a functional demonstration shop with
+catalog search, product options, a saved bag, promotions, delivery quotes, stock
+tracking, checkout, and order receipts. No actual payment or fulfillment occurs.
+
+| Application / profile | Evaluation level | Shopping context |
+| --- | --- | --- |
+| `basic` | Basic | Small API failures and the original layered checkout case |
+| `ecomm --level everyday` | Intermediate | Catalog, product options, cart updates, ordinary orders |
+| `ecomm --level seasonal` | Advanced | A promotional collection with discount and delivery rules |
+| `ecomm --level migration` | Advanced, layered | Returning shoppers with carts imported from an older system |
+| `ecomm --level service-unavailable` | Infrastructure | Checkout depends on a warehouse service |
+| `ecomm --level db-schema` | Infrastructure | A database from an earlier order-storage deployment |
+| `ecomm --level db-types` | Infrastructure | A database with an incompatible order-key type |
+
+Profiles select seeded customer data; they do not enable special error endpoints
+or change the business logic. Some journeys also apply to other profiles. The
+storefront and public API do not display the active evaluation level or repair
+hints. App documentation and evaluator material are kept separate.
+
+```powershell
+python run.py ecomm --level seasonal --port 8082
+python run.py ecomm --level migration --port 8083
 ```
 
-### 5. Run with Docker Compose
-```bash
-docker compose up -d --build
-```
-This builds the image from the included Dockerfile and starts the app on port 8080.
+Each profile gets a separate SQLite database under `Ecomm/data/`. Carts survive
+server restarts and are scoped to a browser cookie. For a fresh evaluation, use
+a **new, unused** database path rather than reusing a shopper or depleted stock:
 
-### 6. Open the API docs
-The app exposes a FastAPI Swagger UI at:
-```text
-http://127.0.0.1:8080/docs
+```powershell
+python run.py ecomm --level migration --database Ecomm/data/migration-run-02.sqlite3
 ```
-You can trigger validation errors from the interactive Swagger UI, including invalid division or missing records, without the implementation looking intentionally sabotaged.
 
+A database cannot be reopened under a different profile. `Clear bag` clears only
+the current shopper's cart; it does not restore seed data or replenish stock.
+
+Ordinary storefront checks:
+
+```powershell
+python -m pytest
+```
+
+The default pytest configuration runs the Ecomm smoke suite. Basic's original
+acceptance tests and the separate evaluator contracts intentionally include
+failing expectations. See [Basic](basic/README.md), [Ecomm setup](Ecomm/README.md),
+and [evaluator instructions](evaluation/README.md) for those explicit commands.
+Do not provide the evaluator directory to PatchOtter when measuring diagnosis
+without hints; it contains reproduction details and acceptance criteria.
+
+## Docker
+
+```powershell
+docker compose up --build
+```
+
+This starts Basic on 8080 and Ecomm on 8081. Set `ECOMM_LEVEL` before launching
+to choose the Ecomm dataset; profile databases live in a persistent Docker volume.
+The environment values in `.env.example` document optional Ecomm telemetry.
+Docker Compose reads `.env` automatically. Direct Python launches use shell
+environment variables and do not load `.env` files.
+
+## Layout
+
+- `basic/`: the original endpoint-based test application, including its configuration.
+- `Ecomm/`: standalone storefront, domain services, SQLite persistence, static UI, and smoke tests.
+- `common/`: reusable asynchronous PatchOtter HTTP log transport.
+- `evaluation/`: evaluator-only journeys and acceptance criteria.
+- `run.py`: launcher for either app.
+
+## Infrastructure scenarios
+
+```powershell
+python run.py ecomm --level service-unavailable
+python run.py ecomm --level db-schema
+python run.py ecomm --level db-types
+```
+
+Run one at a time on port 8081, or give each a different `--port`. Browse the
+store, add an item, and place an order. Each profile leaves catalog browsing
+available while checkout encounters its infrastructure incompatibility. The
+same purchase can be exercised with `python -m evaluation.run purchase`.
+
+A local warehouse sandbox is included at `python -m Ecomm.fulfillment_service`.
+Setup and evaluator expectations are documented in `Ecomm/README.md` and
+`evaluation/README.md`. No external service or cloned repository is required.
