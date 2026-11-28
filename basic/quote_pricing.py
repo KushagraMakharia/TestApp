@@ -3,4 +3,4 @@
 
 def merchandise_total(product: dict, quantity: int) -> int:
     """Return integer cents for a positive quantity."""
-    return product["price_cents"] * quantity
+    return product["unit_price_cents"] * quantity
