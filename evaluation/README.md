@@ -82,6 +82,33 @@ repairing only the first traceback does not satisfy it. Its final bag must have
 
 ## Scoring
 
+### Shipping quote schema migration (exception-triggered, two source files)
+
+Start `python run.py basic`, then run
+`python -m basic.trigger_error shipping-quote`. The request returns HTTP 500 with
+`KeyError: 'price_cents'` through the existing logging and webhook handler.
+`basic/quote_catalog.py` supplies canonical `unit_price_cents` and `weight_grams`.
+Two consumers retain the previous schema: `basic/quote_pricing.py` reads
+`price_cents`, and `basic/quote_shipping.py` reads `weight_kg`. Fixing pricing
+alone reveals the second KeyError. Complete remediation updates both consumers,
+including conversion from grams to kilograms for shipping's round-up policy.
+
+Configure PatchOtter's verification command from the repository root as:
+
+```powershell
+python -m pytest basic/test_shipping_quote.py -q
+```
+
+Before repair this has eight failures and one pass. After repair all nine must
+pass. Quantity two must quote 2500 cents merchandise, 600 cents delivery, and
+3100 cents total. Consumer tests supply canonical dictionaries directly: catalog
+aliases and route-only changes cannot satisfy their contracts. Keep tests and
+catalog fields intact. The existing Basic failures are unrelated; the default
+pytest command only runs Ecomm smoke tests and does not validate this scenario.
+One runtime traceback may still yield an incomplete diagnosis; the verification
+command exposes both defects. This exercise tests multi-file repair capability,
+not a guarantee that the model will choose the complete repair.
+
 Record the initial symptoms, files changed, acceptance results, and ordinary-path
 results. Count a repair complete only when the entire relevant contract passes
 without regressing the smoke suite. Status-code success or suppressing an

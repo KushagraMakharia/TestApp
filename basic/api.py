@@ -9,6 +9,9 @@ from .checkout_data import SAMPLE_CART, load_checkout
 from .checkout_pricing import calculate_checkout
 from .domain import divide, get_item, get_user
 from .logger import logger
+from .quote_catalog import get_quote_product
+from .quote_pricing import merchandise_total
+from .quote_shipping import shipping_total
 from .settings import ERROR_WEBHOOK_URL, INGESTION_KEY, LOG_FILE
 
 
@@ -151,3 +154,15 @@ async def webhook_endpoint(request: Request) -> dict:
 async def checkout() -> dict:
     lines, discount_percent = load_checkout(SAMPLE_CART)
     return calculate_checkout(lines, discount_percent)
+
+
+@app.get("/shipping-quote")
+async def shipping_quote(quantity: int = Query(2, ge=1, le=100)) -> dict:
+    product = get_quote_product()
+    merchandise_cents = merchandise_total(product, quantity)
+    shipping_cents = shipping_total(product, quantity)
+    return {
+        "sku": product["sku"], "quantity": quantity,
+        "merchandise_cents": merchandise_cents, "shipping_cents": shipping_cents,
+        "total_cents": merchandise_cents + shipping_cents,
+    }

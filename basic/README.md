@@ -43,3 +43,9 @@ The legacy `http.server` adapter remains importable as
 `basic.standalone_server.StandaloneRequestHandler`; it does not expose checkout.
 The normal launcher serves FastAPI. `common/log_stream.py` holds the reusable
 HTTP log transport used by both applications.
+
+## Shipping quote exercise
+
+Start Basic, then run `python -m basic.trigger_error shipping-quote` to request
+`/shipping-quote?quantity=2`. This uses the existing exception logging and webhook
+handler. See the evaluator guide for the repair contract and verification command.
